@@ -1,6 +1,6 @@
 {
   "name": "@swargsoft/hyperauth",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Pears-stack authentication and multi-device pairing as a standalone module.",
   "type": "module",
   "main": "index.js",
