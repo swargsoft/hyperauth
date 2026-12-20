@@ -11,7 +11,6 @@
 
 import b4a from 'b4a'
 import BlindPairing from 'blind-pairing'
-import Autobase from 'autobase'
 import Hyperswarm from 'hyperswarm'
 import { platform } from 'bare-os'
 
@@ -21,7 +20,7 @@ import { decodeInvite } from './invite.js'
 import { PAIRING_TIMEOUT_MS } from '../constants.js'
 
 async function localWriterProof(store, inviteId, box) {
-  const local = Autobase.getLocalCore(store)
+  const local = store.get({ name: 'local' })
   await local.ready()
   try {
     return { key: local.key, proof: createJoinProof(local, inviteId, box) }

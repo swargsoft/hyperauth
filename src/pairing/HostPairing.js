@@ -14,7 +14,6 @@
 
 import b4a from 'b4a'
 import BlindPairing from 'blind-pairing'
-import Autobase from 'autobase'
 import { platform } from 'bare-os'
 
 import {
