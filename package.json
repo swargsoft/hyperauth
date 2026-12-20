@@ -1,6 +1,6 @@
 {
   "name": "@swargsoft/hyperauth",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Pears-stack authentication and multi-device pairing as a standalone module.",
   "type": "module",
   "main": "index.js",
@@ -38,7 +38,7 @@
     "README.md"
   ],
   "dependencies": {
-    "keet-identity-key": "^1.2.0",
+    "keet-identity-key": "^3.2.0",
     "b4a": "^1.9.0",
     "bare-crypto": "^1.15.3",
     "bare-os": "^3.9.3",
@@ -47,7 +47,6 @@
     "hypercore": "11.35.4",
     "hypercore-crypto": "^3.6.1",
     "hyperswarm": "^4.17.2",
-    "keet-identity-key": "^3.2.0",
     "protomux": "^3.10.1",
     "ready-resource": "^1.2.0",
     "sodium-universal": "^5.0.1"
