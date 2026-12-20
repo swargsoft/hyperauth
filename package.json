@@ -1,0 +1,60 @@
+{
+  "name": "@swargsoft/hyperauth",
+  "version": "0.1.0",
+  "description": "Pears-stack authentication and multi-device pairing as a standalone module.",
+  "type": "module",
+  "main": "index.js",
+  "author": "SwargSoft",
+  "license": "MIT",
+  "keywords": [
+    "hypercore",
+    "blind-pairing",
+    "p2p",
+    "auth",
+    "multi-device",
+    "pear",
+    "holepunch",
+    "hyperswarm"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/swargsoft/hyperauth.git"
+  },
+  "homepage": "https://github.com/swargsoft/hyperauth#readme",
+  "bugs": {
+    "url": "https://github.com/swargsoft/hyperauth/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./pairing": "./src/pairing/index.js",
+    "./devices": "./src/devices/index.js",
+    "./crypto": "./src/crypto/index.js",
+    "./store": "./src/store/index.js"
+  },
+  "files": [
+    "src",
+    "index.js",
+    "README.md"
+  ],
+  "dependencies": {
+    "autobase": "^7.28.2",
+    "b4a": "^1.9.0",
+    "bare-crypto": "^1.15.3",
+    "bare-os": "^3.9.3",
+    "blind-pairing": "^2.3.1",
+    "corestore": "^7.12.6",
+    "hypercore": "11.35.4",
+    "hypercore-crypto": "^3.6.1",
+    "hyperswarm": "^4.17.2",
+    "protomux": "^3.10.1",
+    "ready-resource": "^1.2.0",
+    "sodium-universal": "^5.0.1"
+  },
+  "devDependencies": {
+    "@hyperswarm/testnet": "^3.1.4",
+    "brittle": "^3.19.1"
+  },
+  "scripts": {
+    "test": "bare tests/index.js"
+  }
+}
