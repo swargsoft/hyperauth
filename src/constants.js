@@ -33,3 +33,8 @@ export const ERR = {
   PAIRING_REJECTED: 'PAIRING_REJECTED',
   PAIRING_TIMEOUT: 'PAIRING_TIMEOUT'
 }
+
+// Recovery timeouts and retry schedule
+export const RECOVERY_TIMEOUT_MS = 110_000
+export const RECOVERY_LOOK_AGAIN_MS = [3000, 7000, 15000, 30000, 30000]
+export const RECOVERY_ANNOUNCE_AGAIN_MS = [10000, 20000, 30000]

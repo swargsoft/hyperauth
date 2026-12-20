@@ -29,7 +29,8 @@
     "./pairing": "./src/pairing/index.js",
     "./devices": "./src/devices/index.js",
     "./crypto": "./src/crypto/index.js",
-    "./store": "./src/store/index.js"
+    "./store": "./src/store/index.js",
+    "./identity": "./src/identity/index.js"
   },
   "files": [
     "src",
@@ -37,7 +38,7 @@
     "README.md"
   ],
   "dependencies": {
-    "autobase": "^7.28.2",
+    "keet-identity-key": "^1.2.0",
     "b4a": "^1.9.0",
     "bare-crypto": "^1.15.3",
     "bare-os": "^3.9.3",
@@ -46,6 +47,7 @@
     "hypercore": "11.35.4",
     "hypercore-crypto": "^3.6.1",
     "hyperswarm": "^4.17.2",
+    "keet-identity-key": "^3.2.0",
     "protomux": "^3.10.1",
     "ready-resource": "^1.2.0",
     "sodium-universal": "^5.0.1"

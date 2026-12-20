@@ -20,7 +20,12 @@ import {
   encodeInvite,
   decodeInvite,
   isValidInviteLink,
-  formatPairingCode
+  formatPairingCode,
+  Identity,
+  ownTopic,
+  listen,
+  answer,
+  ask
 } from '../index.js'
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -86,6 +91,177 @@ test('MemoryDeviceStore get/set/getAll/remove', async (t) => {
   t.is(all.length, 2)
   await store.remove('k1')
   t.is(await store.get('k1'), null)
+})
+
+// ─── unit: Identity ──────────────────────────────────────────────────────────
+
+test('Identity.generateMnemonic produces 24 words', (t) => {
+  const mnemonic = Identity.generateMnemonic()
+  t.is(mnemonic.trim().split(/\s+/).length, 24, '24 words')
+})
+
+test('Identity.from derives stable identityPublicKey', async (t) => {
+  const mnemonic = Identity.generateMnemonic()
+  const a = await Identity.from(mnemonic)
+  const b = await Identity.from(mnemonic)
+  t.ok(b4a.equals(a.identityPublicKey, b.identityPublicKey), 'same mnemonic → same identity key')
+  a.clear()
+  b.clear()
+})
+
+test('Identity.from different mnemonics → different keys', async (t) => {
+  const a = await Identity.from(Identity.generateMnemonic())
+  const b = await Identity.from(Identity.generateMnemonic())
+  t.absent(b4a.equals(a.identityPublicKey, b.identityPublicKey), 'different mnemonics → different keys')
+  a.clear()
+  b.clear()
+})
+
+test('Identity bootstrapDevice + attest + verify round-trip', async (t) => {
+  const mnemonic = Identity.generateMnemonic()
+  const identity = await Identity.from(mnemonic)
+  const { deviceKeyPair, deviceProof } = await identity.bootstrapDevice()
+
+  const payload = b4a.from('hello hyperauth')
+  const proof = identity.attest(payload, deviceKeyPair, deviceProof)
+
+  const result = Identity.verify(proof, payload, identity.identityPublicKey)
+  t.ok(result, 'proof verifies')
+  t.ok(b4a.equals(result.identityPublicKey, identity.identityPublicKey), 'identity key matches')
+  t.ok(b4a.equals(result.devicePublicKey, deviceKeyPair.publicKey), 'device key matches')
+  identity.clear()
+})
+
+test('Identity.verify rejects tampered payload', async (t) => {
+  const mnemonic = Identity.generateMnemonic()
+  const identity = await Identity.from(mnemonic)
+  const { deviceKeyPair, deviceProof } = await identity.bootstrapDevice()
+
+  const proof = identity.attest(b4a.from('original'), deviceKeyPair, deviceProof)
+  const result = Identity.verify(proof, b4a.from('tampered'), identity.identityPublicKey)
+  t.is(result, null, 'tampered payload fails verification')
+  identity.clear()
+})
+
+test('Identity.verify rejects wrong identity', async (t) => {
+  const mnemonic = Identity.generateMnemonic()
+  const identity = await Identity.from(mnemonic)
+  const other = await Identity.from(Identity.generateMnemonic())
+  const { deviceKeyPair, deviceProof } = await identity.bootstrapDevice()
+
+  const payload = b4a.from('hello')
+  const proof = identity.attest(payload, deviceKeyPair, deviceProof)
+  const result = Identity.verify(proof, payload, other.identityPublicKey)
+  t.is(result, null, 'wrong identity fails verification')
+  identity.clear()
+  other.clear()
+})
+
+// ─── unit: ownTopic ───────────────────────────────────────────────────────────
+
+test('ownTopic is deterministic and private', (t) => {
+  const mnemonic = Identity.generateMnemonic()
+  const t1 = ownTopic(mnemonic)
+  const t2 = ownTopic(mnemonic)
+  t.ok(b4a.equals(t1, t2), 'same mnemonic → same topic')
+
+  const other = ownTopic(Identity.generateMnemonic())
+  t.absent(b4a.equals(t1, other), 'different mnemonic → different topic')
+})
+
+// ─── integration: recovery handshake ─────────────────────────────────────────
+
+test('recovery: restoring device gets invite from own device', { timeout: 30000 }, async (t) => {
+  const testnet = await createTestnet(3)
+  const { bootstrap } = testnet
+  t.teardown(() => testnet.destroy())
+
+  const mnemonic = Identity.generateMnemonic()
+  const identity = await Identity.from(mnemonic)
+  const identityPublicKey = identity.identityPublicKey
+  identity.clear()
+
+  // ── own device (already has the app) ──
+  const ownSwarm = new Hyperswarm({ bootstrap })
+  t.teardown(() => ownSwarm.destroy())
+
+  // The invite the own device will hand to the restoring device
+  const fakeInviteLink = 'hyperauth://default/' + b4a.toString(crypto.randomBytes(70), 'hex') + '?v=1&h=' + b4a.toString(crypto.randomBytes(32), 'hex')
+
+  const requestIds = []
+  listen(
+    ownSwarm,
+    mnemonic,
+    identityPublicKey,
+    async () => ({ invite: fakeInviteLink }),  // createInvite
+    (id) => {
+      requestIds.push(id)
+      // Auto-allow
+      setImmediate(() => answer(ownSwarm, id, true))
+    }
+  )
+
+  // ── restoring device (lost all devices, enters mnemonic) ──
+  const restoreSwarm = new Hyperswarm({ bootstrap })
+  t.teardown(() => restoreSwarm.destroy())
+
+  const receivedInvite = await ask(restoreSwarm, mnemonic)
+
+  t.is(receivedInvite, fakeInviteLink, 'restoring device received the invite link')
+  t.is(requestIds.length, 1, 'own device received exactly one recovery request')
+})
+
+test('recovery: wrong mnemonic gets no response', { timeout: 30000 }, async (t) => {
+  const testnet = await createTestnet(3)
+  const { bootstrap } = testnet
+  t.teardown(() => testnet.destroy())
+
+  const mnemonic = Identity.generateMnemonic()
+  const identity = await Identity.from(mnemonic)
+  const identityPublicKey = identity.identityPublicKey
+  identity.clear()
+
+  const ownSwarm = new Hyperswarm({ bootstrap })
+  t.teardown(() => ownSwarm.destroy())
+
+  listen(ownSwarm, mnemonic, identityPublicKey, async () => ({ invite: 'x' }), () => {})
+
+  const restoreSwarm = new Hyperswarm({ bootstrap })
+  t.teardown(() => restoreSwarm.destroy())
+
+  // Different mnemonic → different topic → own device never sees it
+  const wrongMnemonic = Identity.generateMnemonic()
+  const err = await ask(restoreSwarm, wrongMnemonic, { timeout: 5000 }).then(() => null, (e) => e)
+  t.ok(err instanceof Error, 'wrong mnemonic times out with an error')
+})
+
+test('recovery: own device can deny the request', { timeout: 30000 }, async (t) => {
+  const testnet = await createTestnet(3)
+  const { bootstrap } = testnet
+  t.teardown(() => testnet.destroy())
+
+  const mnemonic = Identity.generateMnemonic()
+  const identity = await Identity.from(mnemonic)
+  const identityPublicKey = identity.identityPublicKey
+  identity.clear()
+
+  const ownSwarm = new Hyperswarm({ bootstrap })
+  t.teardown(() => ownSwarm.destroy())
+
+  listen(
+    ownSwarm,
+    mnemonic,
+    identityPublicKey,
+    async () => ({ invite: 'x' }),
+    (id) => setImmediate(() => answer(ownSwarm, id, false))  // deny
+  )
+
+  const restoreSwarm = new Hyperswarm({ bootstrap })
+  t.teardown(() => restoreSwarm.destroy())
+
+  const err = await ask(restoreSwarm, mnemonic).then(() => null, (e) => e)
+  t.ok(err instanceof Error, 'denial produces an error')
+  t.ok(err.message.includes('denied'), 'error message mentions denial')
 })
 
 // ─── integration: full pairing handshake ─────────────────────────────────────
